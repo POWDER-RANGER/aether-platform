@@ -93,6 +93,18 @@ def test_kill_switch_drops_claims(rig):
     assert run(2) == GamepadFrame()
 
 
+def test_kill_switch_holds_neutral_through_fresh_companion_input(rig):
+    g, c, kill, send, run = rig
+    send(Source.PLAYER, GamepadFrame(lx=-0.5), claims=("lx",))
+    assert run(1).lx == -0.5
+    kill.trip("test")
+
+    neutral = GamepadFrame()
+    for _ in range(40):  # continue past the 250 ms player claim window
+        send(Source.REFLEX, GamepadFrame(lx=1.0, rt=1.0), deleg="d")
+        assert run(1) == neutral
+
+
 def test_only_player_packets_may_claim():
     with pytest.raises(ValueError):
         IntentPacket(seq=1, source=Source.REFLEX, created_at=0, ttl_ms=1, frames=(GamepadFrame(),), claims=("lx",))
